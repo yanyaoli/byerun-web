@@ -76,6 +76,35 @@
                 <i class="ri-arrow-right-s-line text-xs"></i>
               </button>
             </div>
+            <!-- 预约签到 / 签退时间展示（与定时跑步一致） -->
+            <div
+              v-if="enabled && task.signBackStatus !== 1 && (schedule.queueOverloaded || scheduledSignInLabel || scheduledSignOutLabel)"
+              class="mt-1.5 rounded-md px-2 py-1.5 text-[11px] border"
+              :class="
+                schedule.queueOverloaded
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-500'
+                  : 'bg-black/5 dark:bg-white/5 border-[var(--card-border)] theme-text-secondary'
+              "
+            >
+              <div v-if="schedule.queueOverloaded" class="flex items-start gap-1.5 font-medium">
+                <i class="ri-alarm-warning-line mt-px shrink-0" aria-hidden="true"></i>
+                <span>太多人了，当前排队可能超出时间窗，建议自行签到签退哦~</span>
+              </div>
+              <div v-else class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span v-if="scheduledSignInLabel" class="inline-flex items-center gap-1">
+                  <i class="ri-login-circle-line text-emerald-500 shrink-0" aria-hidden="true"></i>
+                  <span>预约签到</span>
+                  <span class="font-mono font-semibold theme-text-primary">{{ scheduledSignInLabel }}</span>
+                  <span v-if="schedule.scheduledSignInAt && signInWindowRangeText" class="text-[10px] theme-text-tertiary">({{ signInWindowRangeText }})</span>
+                </span>
+                <span v-if="scheduledSignOutLabel" class="inline-flex items-center gap-1">
+                  <i class="ri-logout-circle-r-line text-sky-500 shrink-0" aria-hidden="true"></i>
+                  <span>预约签退</span>
+                  <span class="font-mono font-semibold theme-text-primary">{{ scheduledSignOutLabel }}</span>
+                  <span v-if="schedule.scheduledSignOutAt && signOutWindowRangeText" class="text-[10px] theme-text-tertiary">({{ signOutWindowRangeText }})</span>
+                </span>
+              </div>
+            </div>
           </div>
           <span class="status-badge shrink-0" :class="activityStatusClass">{{ activityStatusText }}</span>
         </div>
@@ -375,6 +404,51 @@ const task = reactive({
   signBackStatus: null,
 });
 
+const schedule = reactive({
+  scheduledSignInAt: '',
+  scheduledSignOutAt: '',
+  signInWindowAt: '',
+  signInDeadlineAt: '',
+  signOutWindowAt: '',
+  signOutDeadlineAt: '',
+  queueOverloaded: false,
+});
+
+function formatShortTime(value, withSeconds = true) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  const timePart = text.includes(' ') ? text.split(' ').pop() || '' : text;
+  if (!timePart) return text;
+  if (withSeconds) return timePart.slice(0, 8);
+  return timePart.slice(0, 5);
+}
+
+const signInWindowRangeText = computed(() => {
+  const start = formatShortTime(schedule.signInWindowAt, false);
+  const end = formatShortTime(schedule.signInDeadlineAt, false);
+  if (!start || !end) return '';
+  return `${start}~${end}`;
+});
+
+const signOutWindowRangeText = computed(() => {
+  const start = formatShortTime(schedule.signOutWindowAt, false);
+  const end = formatShortTime(schedule.signOutDeadlineAt, false);
+  if (!start || !end) return '';
+  return `${start}~${end}`;
+});
+
+const scheduledSignInLabel = computed(() => {
+  if (task.signInStatus === 1) return '';
+  if (schedule.scheduledSignInAt) return formatShortTime(schedule.scheduledSignInAt, true);
+  return signInWindowRangeText.value ? `${signInWindowRangeText.value} 窗口内` : '';
+});
+
+const scheduledSignOutLabel = computed(() => {
+  if (task.signBackStatus === 1) return '';
+  if (schedule.scheduledSignOutAt) return formatShortTime(schedule.scheduledSignOutAt, true);
+  return signOutWindowRangeText.value ? `${signOutWindowRangeText.value} 窗口内` : '';
+});
+
 const enabled = computed(() => Number(status.enabled) === 1 || status.enabled === true);
 
 const emptyActivityText = computed(() => {
@@ -430,6 +504,9 @@ const isWarningResult = computed(() => {
     m.includes('错误') ||
     m.includes('429') ||
     m.includes('超时') ||
+    m.includes('超出') ||
+    m.includes('太多人了') ||
+    m.includes('自行签到') ||
     m.includes('20012')
   );
 });
@@ -461,6 +538,14 @@ function applyData(data = {}) {
   task.longitude = task.hasTask ? String(data.longitude || '') : '';
   task.signInStatus = task.hasTask ? parseSignStatus(data.sign_in_status) : null;
   task.signBackStatus = task.hasTask ? parseSignStatus(data.sign_back_status) : null;
+
+  schedule.scheduledSignInAt = task.hasTask ? String(data.scheduled_sign_in_at || '') : '';
+  schedule.scheduledSignOutAt = task.hasTask ? String(data.scheduled_sign_out_at || '') : '';
+  schedule.signInWindowAt = task.hasTask ? String(data.sign_in_window_at || '') : '';
+  schedule.signInDeadlineAt = task.hasTask ? String(data.sign_in_deadline_at || '') : '';
+  schedule.signOutWindowAt = task.hasTask ? String(data.sign_out_window_at || '') : '';
+  schedule.signOutDeadlineAt = task.hasTask ? String(data.sign_out_deadline_at || '') : '';
+  schedule.queueOverloaded = task.hasTask && data.queue_overloaded === true;
 
   emit('update:modelValue', nextEnabled);
   emit('updated', { status, task });
