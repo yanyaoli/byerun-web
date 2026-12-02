@@ -34,7 +34,19 @@ function resolveAppVersion(env: Record<string, string>): string {
     }).trim();
     if (tag) return normalizeVersion(tag);
   } catch {
-    // 无 git 或浅克隆无 tag 时静默回退 package.json
+    // 若当前 HEAD 未直接可达 tag，再尝试读取最新语义化 v* tag
+    try {
+      const tags = execSync('git tag --list "v*" --sort=-v:refname', {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        encoding: 'utf-8',
+      })
+        .split(/\r?\n/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+      if (tags[0]) return normalizeVersion(tags[0]);
+    } catch {
+      // 无 git 或浅克隆无 tag 时静默回退 package.json
+    }
   }
 
   try {
