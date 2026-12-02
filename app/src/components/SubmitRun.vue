@@ -89,9 +89,21 @@
                   <div class="flex items-center gap-3 min-w-0 flex-1">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="form.route === value ? 'option-dot-selected' : 'option-dot'"></span>
                       <div class="flex flex-col min-w-0">
-                      <div class="flex items-center gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
                         <span v-if="isCustomRoute(value)" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0" style="background: #bae6fd; color: #075985">自定义</span>
                         <span class="text-base truncate" :class="form.route === value ? 'theme-text-primary font-semibold' : 'theme-text-secondary'">{{ name }}</span>
+                        <span
+                          v-if="isAutoRunSupportedRoute(value)"
+                          class="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0 border theme-success-border theme-success-bg theme-success"
+                        >
+                          支持定时
+                        </span>
+                        <span
+                          v-else
+                          class="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0 bg-black/5 dark:bg-white/10 theme-text-tertiary"
+                        >
+                          仅手动
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -110,6 +122,34 @@
                 </div>
                 <div v-if="Object.keys(routeOptions).length === 0" class="px-5 py-8 text-sm text-center theme-text-tertiary">
                   无可用地图
+                </div>
+              </Drawer>
+
+              <Drawer v-model="showAutoRunMapPicker" title="选择定时任务地图" max-height="80vh">
+                <div class="px-5 py-2.5 text-xs theme-text-secondary bg-amber-500/10 border-b border-[var(--card-divider)] flex items-start gap-2">
+                  <i class="ri-information-line text-amber-500 text-sm shrink-0 mt-px" aria-hidden="true"></i>
+                  <span>当前所选地图（自定义或服务端未收录）仅支持手动提交，请为自动定时任务选择一张服务端支持的地图：</span>
+                </div>
+                <div
+                  v-for="item in autoRunSelectableMaps"
+                  :key="item.id"
+                  class="flex items-center justify-between px-5 py-3 cursor-pointer transition-all border-b border-[var(--card-divider)] last:border-b-0 relative overflow-hidden"
+                  :class="autoRunMapId === item.id ? 'option-selected' : 'hover:bg-[var(--action-hover-bg)]'"
+                  @click="confirmEnableAutoRunWithMap(item.id)"
+                >
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="autoRunMapId === item.id ? 'option-dot-selected' : 'option-dot'"></span>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-base truncate" :class="autoRunMapId === item.id ? 'theme-text-primary font-semibold' : 'theme-text-secondary'">{{ item.name }}</span>
+                      <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0 border theme-success-border theme-success-bg theme-success">
+                        支持定时
+                      </span>
+                    </div>
+                  </div>
+                  <i v-if="autoRunMapId === item.id" class="ri-check-line option-selected-icon" aria-hidden="true"></i>
+                </div>
+                <div v-if="autoRunSelectableMaps.length === 0" class="px-5 py-8 text-sm text-center theme-text-tertiary">
+                  暂未获取到支持定时的地图列表，请稍后重试
                 </div>
               </Drawer>
             </div>
@@ -452,6 +492,9 @@ const autoRunEnabled = ref(false);
 const autoRunMapId = ref('');
 const autoRunLoading = ref(false);
 const autoRunSaving = ref(false);
+const serverAutoRunMaps = ref([]);
+const serverMapsLoaded = ref(false);
+const showAutoRunMapPicker = ref(false);
 const autoRuntime = reactive({
   todayExecuted: false,
   todaySuccess: false,
@@ -943,10 +986,55 @@ const autoRunExecutedTimeText = computed(() => {
   return '今日';
 });
 
+const serverAutoRunMapIdSet = computed(() => new Set(serverAutoRunMaps.value.map((m) => m.id)));
+
+const autoRunSelectableMaps = computed(() => {
+  if (serverAutoRunMaps.value.length > 0) {
+    return serverAutoRunMaps.value.map((m) => ({
+      id: m.id,
+      name: m.name || getRouteName(m.id) || m.id,
+    }));
+  }
+  return Object.entries(routeOptions.value)
+    .filter(([id]) => !isCustomRoute(id))
+    .map(([id, name]) => ({ id, name: String(name || id) }));
+});
+
+function isAutoRunSupportedRoute(route) {
+  const id = String(route || '').trim();
+  if (!id || isCustomRoute(id)) return false;
+  if (serverMapsLoaded.value) {
+    return serverAutoRunMapIdSet.value.has(id);
+  }
+  return true;
+}
+
+const loadServerAutoRunMaps = async () => {
+  const client = getAutorunClient();
+  if (!client) return;
+  try {
+    const res = await client.getMaps();
+    const list = Array.isArray(res?.data?.maps) ? res.data.maps : [];
+    const normalized = list
+      .map((item) => ({
+        id: String(item?.id || '').trim(),
+        name: String(item?.name || '').trim(),
+      }))
+      .filter((item) => item.id);
+    if (normalized.length > 0) {
+      serverAutoRunMaps.value = normalized;
+      serverMapsLoaded.value = true;
+    }
+  } catch (error) {
+    console.warn('loadServerAutoRunMaps failed:', error);
+  }
+};
+
 const autoRunMapNameText = computed(() => {
   const id = String(autoRunMapId.value || '').trim();
   if (!id) return '未指定（默认地图）';
-  return getRouteName(id) || id;
+  const serverItem = serverAutoRunMaps.value.find((m) => m.id === id);
+  return serverItem?.name || getRouteName(id) || id;
 });
 
 const applyAutoRunStatus = (data = {}) => {
@@ -993,7 +1081,7 @@ const toggleAutoRunHistory = () => {
   }
 };
 
-const toggleAutoRun = async () => {
+const submitAutoRunToggle = async (nextEnabled, selectedMapId = '') => {
   const client = getAutorunClient();
   if (!client || autoRunSaving.value) return;
   if (!token.value) {
@@ -1001,13 +1089,11 @@ const toggleAutoRun = async () => {
     return;
   }
 
-  const nextEnabled = !autoRunEnabled.value;
-  const currentRoute = String(form.value.route || '').trim();
   const payload = {
     enabled: nextEnabled ? 1 : 0,
   };
   if (nextEnabled) {
-    payload.map_id = currentRoute && !isCustomRoute(currentRoute) ? currentRoute : '';
+    payload.map_id = String(selectedMapId || '').trim();
   }
 
   autoRunSaving.value = true;
@@ -1023,6 +1109,40 @@ const toggleAutoRun = async () => {
   } finally {
     autoRunSaving.value = false;
   }
+};
+
+const toggleAutoRun = async () => {
+  const client = getAutorunClient();
+  if (!client || autoRunSaving.value) return;
+  if (!token.value) {
+    showMessage('请先登录', 'error');
+    return;
+  }
+
+  const nextEnabled = !autoRunEnabled.value;
+  if (!nextEnabled) {
+    await submitAutoRunToggle(false);
+    return;
+  }
+
+  if (!serverMapsLoaded.value) {
+    await loadServerAutoRunMaps();
+  }
+
+  const currentRoute = String(form.value.route || '').trim();
+  if (!isAutoRunSupportedRoute(currentRoute)) {
+    showAutoRunMapPicker.value = true;
+    return;
+  }
+
+  await submitAutoRunToggle(true, currentRoute);
+};
+
+const confirmEnableAutoRunWithMap = async (mapId) => {
+  const id = String(mapId || '').trim();
+  if (!id) return;
+  showAutoRunMapPicker.value = false;
+  await submitAutoRunToggle(true, id);
 };
 
 const copyAutoRunText = async (text) => {
@@ -1064,6 +1184,7 @@ watch(
 onMounted(() => {
   checkMapDrawerResult();
   unlockMapRender();
+  loadServerAutoRunMaps();
   loadAutoRunStatus();
 });
 
@@ -1071,6 +1192,7 @@ onActivated(async () => {
   checkMapDrawerResult();
   loadCustomMaps(true);
   await loadMaps();
+  loadServerAutoRunMaps();
   loadAutoRunStatus(true);
   if (
     pendingDrawerRoute.value &&
