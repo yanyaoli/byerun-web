@@ -1,9 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT_VERSION_FILE = path.join(__dirname, '..', 'version.json');
-const PUBLIC_VERSION_FILE = path.join(__dirname, '..', 'app', 'public', 'version.json');
-const SRC_VERSION_FILE = path.join(__dirname, '..', 'app', 'src', 'version.json');
+const PACKAGE_JSON_FILE = path.join(__dirname, '..', 'app', 'package.json');
 
 /**
  * 获取当前北京时间字符串 (UTC+8)
@@ -66,12 +64,18 @@ function incrementVersion(versionStr) {
 }
 
 function readVersionData() {
-  if (fs.existsSync(ROOT_VERSION_FILE)) {
+  if (fs.existsSync(PACKAGE_JSON_FILE)) {
     try {
-      const content = fs.readFileSync(ROOT_VERSION_FILE, 'utf-8');
-      return JSON.parse(content);
+      const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON_FILE, 'utf-8'));
+      if (pkg.version) {
+        return {
+          version: String(pkg.version).trim().replace(/^v/i, ''),
+          buildTime: getBeijingTimeString(),
+          releaseNotes: '常规版本更新',
+        };
+      }
     } catch (e) {
-      console.error('读取 version.json 失败:', e);
+      console.error('读取 app/package.json 失败:', e);
     }
   }
   return {
@@ -82,25 +86,13 @@ function readVersionData() {
 }
 
 function saveVersionData(data) {
-  const str = JSON.stringify(data, null, 2) + '\n';
-  [ROOT_VERSION_FILE, PUBLIC_VERSION_FILE, SRC_VERSION_FILE].forEach((file) => {
+  if (fs.existsSync(PACKAGE_JSON_FILE)) {
     try {
-      const dir = path.dirname(file);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(file, str, 'utf-8');
-    } catch (e) {
-      console.error(`写入文件 ${file} 失败:`, e);
-    }
-  });
-
-  const packageJsonFile = path.join(__dirname, '..', 'app', 'package.json');
-  if (fs.existsSync(packageJsonFile)) {
-    try {
-      const pkg = JSON.parse(fs.readFileSync(packageJsonFile, 'utf-8'));
+      const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON_FILE, 'utf-8'));
       pkg.version = data.version;
-      fs.writeFileSync(packageJsonFile, JSON.stringify(pkg, null, 2) + '\n', 'utf-8');
+      fs.writeFileSync(PACKAGE_JSON_FILE, JSON.stringify(pkg, null, 2) + '\n', 'utf-8');
     } catch (e) {
-      console.error(`更新 package.json 失败:`, e);
+      console.error('更新 app/package.json 失败:', e);
     }
   }
 

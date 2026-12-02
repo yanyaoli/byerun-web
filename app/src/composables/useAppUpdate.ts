@@ -1,5 +1,4 @@
 import { ref } from 'vue';
-import localVersionData from '@/version.json';
 import {
   checkForUpdate,
   formatFileSize,
@@ -11,7 +10,7 @@ import {
 const hasUpdate = ref(false);
 const checkingUpdate = ref(false);
 const updateResult = ref<UpdateCheckResult | null>(null);
-const currentVersion = ref(localVersionData.version || '1.0.0');
+const currentVersion = ref(__APP_VERSION__ || '1.0.0');
 let checkPromise: Promise<UpdateCheckResult> | null = null;
 
 export function useAppUpdate() {

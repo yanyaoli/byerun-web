@@ -172,7 +172,7 @@ export function getProxiedUrl(targetUrl: string, proxyUrl?: string): string {
 export async function probeProxy(proxyUrl: string, timeoutMs: number = 3500): Promise<ProxyProbeResult> {
   const cleanProxy = normalizeProxyUrl(proxyUrl);
   const isOfficial = isOfficialProxy(cleanProxy);
-  const probeTarget = 'https://raw.githubusercontent.com/yanyaoli/byerun-web/main/version.json';
+  const probeTarget = 'https://raw.githubusercontent.com/yanyaoli/byerun-web/main/app/package.json';
   const fullUrl = isOfficial
     ? 'https://api.github.com/repos/yanyaoli/byerun-web/releases/latest'
     : getProxiedUrl(probeTarget, cleanProxy);

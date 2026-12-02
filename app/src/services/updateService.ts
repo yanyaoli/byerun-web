@@ -1,4 +1,3 @@
-import localVersionData from '@/version.json';
 import { getProxiedUrl, getActiveProxy } from './githubProxy';
 
 export interface ReleaseAsset {
@@ -54,8 +53,8 @@ export function formatFileSize(bytes: number): string {
  * 检查最新版本
  */
 export async function checkForUpdate(): Promise<UpdateCheckResult> {
-  const currentVersion = localVersionData.version || '1.0.0';
-  const buildTime = localVersionData.buildTime || '';
+  const currentVersion = __APP_VERSION__ || '1.0.0';
+  const buildTime = __BUILD_TIME__ || '';
 
   try {
     const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
