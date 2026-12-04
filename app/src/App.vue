@@ -214,8 +214,10 @@ onMounted(() => {
 
   initNativeBackButton();
 
-  // 进入 APP 自动获取更新
-  checkUpdate();
+  // 仅原生移动端 APP 启动时自动检查版本更新
+  if (Capacitor.isNativePlatform()) {
+    checkUpdate();
+  }
 });
 
 onUnmounted(() => {

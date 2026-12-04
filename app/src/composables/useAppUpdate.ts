@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { Capacitor } from '@capacitor/core';
 import {
   checkForUpdate,
   formatFileSize,
@@ -7,6 +8,7 @@ import {
 } from '@/services/updateService';
 
 // 全局单例状态：保证 App.vue、AppHeader.vue 与 SettingsPage.vue 共享同一份状态
+const isNativeApp = Capacitor.isNativePlatform();
 const hasUpdate = ref(false);
 const checkingUpdate = ref(false);
 const updateResult = ref<UpdateCheckResult | null>(null);
@@ -15,6 +17,14 @@ let checkPromise: Promise<UpdateCheckResult> | null = null;
 
 export function useAppUpdate() {
   const checkUpdate = async (force = false): Promise<UpdateCheckResult> => {
+    if (!isNativeApp) {
+      hasUpdate.value = false;
+      return {
+        hasUpdate: false,
+        currentVersion: currentVersion.value,
+        latestVersion: currentVersion.value,
+      };
+    }
     if (checkPromise && !force) return checkPromise;
     checkingUpdate.value = true;
     checkPromise = checkForUpdate()
@@ -42,6 +52,7 @@ export function useAppUpdate() {
   };
 
   return {
+    isNativeApp,
     hasUpdate,
     checkingUpdate,
     updateResult,

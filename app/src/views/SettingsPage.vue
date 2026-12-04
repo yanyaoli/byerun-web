@@ -107,8 +107,8 @@
       <section>
         <div class="text-xs font-medium text-[var(--muted)] px-3 mb-1.5">关于</div>
         <div class="bg-[var(--surface-solid)] rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden shadow-2xs">
-          <!-- 应用版本展示条目 -->
-          <div class="flex items-center justify-between px-4 py-3.5 text-sm gap-2">
+          <!-- 应用版本展示条目（仅原生移动端 App 展示） -->
+          <div v-if="isNativeApp" class="flex items-center justify-between px-4 py-3.5 text-sm gap-2">
             <div class="flex items-center gap-3 text-[var(--text)] font-medium shrink-0">
               <i class="ri-information-line text-lg text-[var(--muted)]"></i>
               <span>应用版本</span>
@@ -199,7 +199,7 @@
         leave-to-class="opacity-0 scale-95"
       >
         <div
-          v-if="showUpdateModal && updateResult?.hasUpdate"
+          v-if="isNativeApp && showUpdateModal && updateResult?.hasUpdate"
           class="fixed inset-0 z-[10000] grid place-items-center p-4"
           style="background-color: rgba(0, 0, 0, 0.45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);"
           @click.self="showUpdateModal = false"
@@ -298,6 +298,7 @@ const { showMessage } = useMessage();
 const { sourceType, isFallbackActive } = useServerConfig();
 
 const {
+  isNativeApp,
   hasUpdate,
   checkingUpdate,
   updateResult,
@@ -371,8 +372,8 @@ onMounted(() => {
   }
   activeProxy.value = getActiveProxy();
 
-  // 若尚未获取更新数据，在进入设置页时触发一次获取
-  if (!updateResult.value) {
+  // 若尚未获取更新数据，仅在原生移动端进入设置页时触发一次获取
+  if (isNativeApp && !updateResult.value) {
     checkUpdate();
   }
 });
