@@ -1,6 +1,6 @@
-const mapModules = import.meta.glob<any>('../assets/maps/*.json', { eager: true });
+import { readDbNamespace, writeDbNamespace } from '@/utils/storage';
 
-const CUSTOM_MAPS_KEY = 'byerun.custom_maps';
+const mapModules = import.meta.glob<any>('../assets/maps/*.json', { eager: true });
 
 export interface CustomMapItem {
   name: string;
@@ -70,7 +70,10 @@ export async function loadMapFiles(forceReload = false): Promise<string[]> {
 }
 
 function persistCustomMapsToStorage(): void {
-  localStorage.setItem(CUSTOM_MAPS_KEY, JSON.stringify(customMapDataCollection));
+  writeDbNamespace(
+    'customMaps',
+    Object.keys(customMapDataCollection).length > 0 ? customMapDataCollection : null,
+  );
 }
 
 export function loadCustomMaps(forceReload = false): string[] {
@@ -83,17 +86,14 @@ export function loadCustomMaps(forceReload = false): string[] {
   customMapNames = {};
 
   try {
-    const stored = localStorage.getItem(CUSTOM_MAPS_KEY);
-    if (stored) {
-      const data = JSON.parse(stored);
-      if (data && typeof data === 'object') {
-        customMapDataCollection = { ...data };
-        customMapIds = Object.keys(data);
-        customMapNames = {};
-        customMapIds.forEach((id) => {
-          customMapNames[id] = data[id]?.name || id;
-        });
-      }
+    const data = readDbNamespace<Record<string, CustomMapItem>>('customMaps');
+    if (data) {
+      customMapDataCollection = { ...data };
+      customMapIds = Object.keys(data);
+      customMapNames = {};
+      customMapIds.forEach((id) => {
+        customMapNames[id] = data[id]?.name || id;
+      });
     }
   } catch (e) {
     console.error('Failed to load custom maps:', e);

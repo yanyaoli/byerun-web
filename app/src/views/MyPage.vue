@@ -4,7 +4,6 @@
 
     <ProjectInfo
       :sponsor="sponsor"
-      :domain="domain"
       :community="community"
     />
   </div>
@@ -21,15 +20,14 @@ const messages = ref([]);
 const loading = ref(true);
 
 const sponsor = computed(() => pingMeta.value?.sponsor);
-const domain = computed(() => pingMeta.value?.domain);
 const community = computed(() => pingMeta.value?.community ?? null);
 
 async function loadMessages() {
   loading.value = true;
   try {
     const [msgRes, remindRes] = await Promise.all([
-      api.getStudentMessageList(1, 50),
-      api.getStudentRemindList(1, 50),
+      api.getStudentMessageList(1, 10),
+      api.getStudentRemindList(1, 10),
     ]);
     const msgList = (msgRes?.data?.response || msgRes?.data || []);
     const remindList = (remindRes?.data?.response || remindRes?.data || []);

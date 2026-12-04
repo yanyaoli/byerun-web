@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue';
 import axios from 'axios';
 import { Capacitor } from '@capacitor/core';
+import { patchSettings, readSettings } from '@/utils/storage';
 
 export const OFFICIAL_SERVER_URL = 'https://run-lb.tanmasports.com/v1';
 export const PROXY_SERVER_URL = 'https://api.byerun.top';
@@ -10,13 +11,10 @@ export type ServerSourceType = 'proxy' | 'official' | 'custom';
 
 export const isOfficialSourceSupported = (): boolean => Capacitor.isNativePlatform();
 
-const SOURCE_STORAGE_KEY = 'byerun.server_source_type';
-const CUSTOM_URL_STORAGE_KEY = 'byerun.server_custom_url';
-
 function getInitialSourceType(): ServerSourceType {
   if (typeof window === 'undefined') return 'proxy';
   try {
-    const val = localStorage.getItem(SOURCE_STORAGE_KEY);
+    const val = readSettings().serverSourceType;
     if (val === 'official' && !isOfficialSourceSupported()) {
       return 'proxy';
     }
@@ -28,7 +26,8 @@ function getInitialSourceType(): ServerSourceType {
 function getInitialCustomUrl(): string {
   if (typeof window === 'undefined') return '';
   try {
-    return localStorage.getItem(CUSTOM_URL_STORAGE_KEY) || '';
+    const val = readSettings().serverCustomUrl;
+    return typeof val === 'string' ? val : '';
   } catch {}
   return '';
 }
@@ -79,18 +78,14 @@ export const useServerConfig = () => {
     }
     sourceType.value = type;
     isFallbackActive.value = false;
-    try {
-      localStorage.setItem(SOURCE_STORAGE_KEY, type);
-    } catch {}
+    patchSettings({ serverSourceType: type });
     notifyChange();
     return true;
   };
 
   const setCustomUrl = (url: string) => {
     customUrl.value = url;
-    try {
-      localStorage.setItem(CUSTOM_URL_STORAGE_KEY, url);
-    } catch {}
+    patchSettings({ serverCustomUrl: url });
     if (sourceType.value === 'custom') {
       isFallbackActive.value = false;
       notifyChange();
@@ -107,10 +102,10 @@ export const useServerConfig = () => {
     sourceType.value = 'proxy';
     customUrl.value = '';
     isFallbackActive.value = false;
-    try {
-      localStorage.removeItem(SOURCE_STORAGE_KEY);
-      localStorage.removeItem(CUSTOM_URL_STORAGE_KEY);
-    } catch {}
+    patchSettings({
+      serverSourceType: undefined,
+      serverCustomUrl: undefined,
+    });
     notifyChange();
   };
 

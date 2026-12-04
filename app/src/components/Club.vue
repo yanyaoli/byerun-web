@@ -401,30 +401,19 @@ function hasActivityCoordinates(item) {
   return true;
 }
 
+const sessionClubCoordinates = new Map();
+
 function getStoredClubCoordinates(activityId) {
   if (!activityId) return null;
-  try {
-    const raw = localStorage.getItem(`club_coords_${activityId}`);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed?.latitude && parsed?.longitude) return parsed;
-    }
-  } catch (e) {}
-  return null;
+  return sessionClubCoordinates.get(String(activityId)) || null;
 }
 
 function saveClubActivityCoordinates(activityId, coords) {
   if (!activityId || !coords?.latitude || !coords?.longitude) return;
-  try {
-    localStorage.setItem(
-      `club_coords_${activityId}`,
-      JSON.stringify({
-        latitude: String(coords.latitude),
-        longitude: String(coords.longitude),
-        updatedAt: Date.now(),
-      }),
-    );
-  } catch (e) {}
+  sessionClubCoordinates.set(String(activityId), {
+    latitude: String(coords.latitude),
+    longitude: String(coords.longitude),
+  });
 }
 
 function openCoordinatePicker(item, actionType = 'post_join', card = null) {

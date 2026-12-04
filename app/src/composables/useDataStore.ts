@@ -2,10 +2,9 @@ import { computed, ref, watch, type Ref, type ComputedRef } from 'vue';
 import { defineStore, storeToRefs } from 'pinia';
 import { api } from '@/sdk/app';
 import { setRuntimeToken } from '@/sdk/app/session';
+import { createDbNamespaceStorage } from '@/utils/storage';
 import type { UserInfo } from '@/types/auth';
 import type { RunInfo, RunStandard } from '@/types/domain';
-
-const APP_STATE_STORAGE_KEY = 'byerun.app_state';
 
 export interface FetchUserDataResult {
   ok: boolean;
@@ -153,8 +152,8 @@ export const useAppStateStore = defineStore(
   },
   {
     persist: {
-      key: APP_STATE_STORAGE_KEY,
-      storage: localStorage,
+      key: 'app',
+      storage: createDbNamespaceStorage('app'),
       pick: [
         'userInfo',
         'runInfo',

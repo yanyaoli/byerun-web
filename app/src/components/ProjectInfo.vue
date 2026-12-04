@@ -17,9 +17,8 @@
     </a>
 
     <SponsorCard
-      v-if="sponsor && domain"
+      v-if="sponsor"
       :sponsor="sponsor"
-      :domain="domain"
       :community="community"
     />
   </div>
@@ -31,7 +30,6 @@ import SponsorCard from '@/components/SponsorCard.vue';
 
 defineProps({
   sponsor: { type: Object, default: null },
-  domain: { type: Object, default: null },
   community: { type: Object, default: null },
 });
 

@@ -61,35 +61,6 @@
     <div class="mt-5 pt-5" style="border-top: 1px solid var(--card-border)">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
-          <span class="text-sm font-semibold theme-text-primary">网站续费状态</span>
-        </div>
-      </div>
-      <div class="rounded-lg px-4 py-3" style="background: rgba(37, 99, 235, 0.04)">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2 min-w-0 flex-1">
-            <div class="min-w-0">
-              <a :href="domainHref" target="_blank" rel="noopener noreferrer"
-                class="text-sm font-semibold theme-link hover:underline truncate block">
-                {{ domain?.domain }}
-              </a>
-              <p v-if="domain?.remaining_days" class="text-[11px] theme-text-tertiary mt-0.5">
-                域名到期提醒
-              </p>
-            </div>
-          </div>
-          <div class="flex flex-col items-end shrink-0">
-            <span class="text-sm font-bold" :style="{ color: remainingDaysColor }">{{
-              remainingDaysText
-              }}</span>
-            <span class="text-[10px] theme-text-tertiary">后到期</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="mt-5 pt-5" style="border-top: 1px solid var(--card-border)">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
           <span class="text-sm font-semibold theme-text-primary">赞助伙伴们</span>
         </div>
         <a v-if="qqGroupUrl" :href="qqGroupUrl" target="_blank" rel="noopener noreferrer"
@@ -172,10 +143,6 @@ function resolveQrUrl(url) {
 
 const props = defineProps({
   sponsor: {
-    type: Object,
-    required: true,
-  },
-  domain: {
     type: Object,
     required: true,
   },
@@ -262,22 +229,6 @@ const qrItems = computed(() =>
     },
   ].filter((item) => Boolean(item.url)),
 );
-
-const domainHref = computed(() => {
-  const value = props.domain?.domain;
-  if (!value) return '';
-  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
-});
-
-const remainingDaysText = computed(() => `${props.domain?.remaining_days}天`);
-
-const remainingDaysColor = computed(() => {
-  const days = Number(props.domain?.remaining_days);
-  if (days > 90) return '#16a34a';
-  if (days > 30) return '#2563eb';
-  if (days > 7) return '#d97706';
-  return '#dc2626';
-});
 
 const flatSponsors = computed(() => {
   return sortedSponsors.value.map((e) => ({

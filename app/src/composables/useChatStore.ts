@@ -1,9 +1,8 @@
 import { ref, type Ref } from 'vue';
 import { defineStore, storeToRefs } from 'pinia';
+import { createDbNamespaceStorage } from '@/utils/storage';
 import type { ChatUser } from '@/types/domain';
 import type { StickerCachePayload } from './useStickerCache';
-
-const CHAT_STATE_STORAGE_KEY = 'byerun.chat_state';
 
 const useChatStateStore = defineStore(
   'chatState',
@@ -136,8 +135,8 @@ const useChatStateStore = defineStore(
   },
   {
     persist: {
-      key: CHAT_STATE_STORAGE_KEY,
-      storage: localStorage,
+      key: 'chat',
+      storage: createDbNamespaceStorage('chat'),
       pick: ['chatUser', 'chatUserId', 'chatLastSeenAt', 'chatStickerCache'],
     },
   },

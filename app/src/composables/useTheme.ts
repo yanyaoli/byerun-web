@@ -1,23 +1,16 @@
 import { defineStore } from 'pinia';
 import { ref, computed, type Ref, type ComputedRef } from 'vue';
+import { patchSettings, readSettings } from '@/utils/storage';
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
-const PREFERENCE_STORAGE_KEY = 'byerun.theme_preference';
-const LEGACY_THEME_STORAGE_KEY = 'byerun.theme';
-
 function getInitialPreference(): ThemePreference {
   if (typeof window === 'undefined') return 'auto';
   try {
-    const saved = localStorage.getItem(PREFERENCE_STORAGE_KEY);
+    const saved = readSettings().themePreference;
     if (saved === 'light' || saved === 'dark' || saved === 'auto') {
       return saved;
-    }
-    // 兼容历史单一 light/dark 缓存
-    const legacy = localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
-    if (legacy === 'dark' || legacy === 'light') {
-      return legacy;
     }
   } catch {}
   return 'auto';
@@ -72,10 +65,7 @@ export const useThemeStore = defineStore('theme', () => {
   // 设置偏好
   const setPreference = (newPref: ThemePreference): void => {
     preference.value = newPref;
-    try {
-      localStorage.setItem(PREFERENCE_STORAGE_KEY, newPref);
-      localStorage.setItem(LEGACY_THEME_STORAGE_KEY, theme.value);
-    } catch {}
+    patchSettings({ themePreference: newPref });
     applyThemeToDOM(theme.value);
   };
 

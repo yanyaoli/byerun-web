@@ -8,6 +8,7 @@ import {
   useServerConfig,
 } from '@/composables/useServerConfig';
 import { showMessage } from '@/composables/useMessage';
+import { patchDbNamespace, readDbNamespace } from '@/utils/storage';
 
 const getDefaultApiBaseUrl = (): string => getActiveApiBaseUrl();
 
@@ -68,48 +69,15 @@ export const getAutorunClient = (): AppApiClient => api;
 export const AutorunClient = AppApiClient;
 
 // --- Autorun State & Ping Management ---
-const AUTORUN_STATE_STORAGE_KEY = 'byerun.autorun_state';
-
 const getCachedPingMeta = (): any => {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    const raw = window.localStorage.getItem(AUTORUN_STATE_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    const value = parsed?.pingMeta ?? null;
-    return value && typeof value === 'object' ? value : null;
-  } catch {
-    return null;
-  }
+  const value = readDbNamespace('autorun')?.pingMeta ?? null;
+  return value && typeof value === 'object' ? value : null;
 };
 
 const setCachedPingMeta = (value: any): void => {
-  if (typeof window === 'undefined') return;
-
-  try {
-    const raw = window.localStorage.getItem(AUTORUN_STATE_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    const state = parsed && typeof parsed === 'object' ? parsed : {};
-
-    if (!value || typeof value !== 'object') {
-      delete state.pingMeta;
-      if (Object.keys(state).length === 0) {
-        window.localStorage.removeItem(AUTORUN_STATE_STORAGE_KEY);
-        return;
-      }
-
-      window.localStorage.setItem(AUTORUN_STATE_STORAGE_KEY, JSON.stringify(state));
-      return;
-    }
-
-    window.localStorage.setItem(
-      AUTORUN_STATE_STORAGE_KEY,
-      JSON.stringify({
-        ...state,
-        pingMeta: value,
-      }),
-    );
-  } catch {}
+  patchDbNamespace('autorun', {
+    pingMeta: value && typeof value === 'object' ? value : undefined,
+  });
 };
 
 export const pingMeta: Ref<any> = ref(getCachedPingMeta());
@@ -149,28 +117,10 @@ export const waitForAutorunPingReady = (): Promise<any> => {
   });
 };
 
-const getAutorunState = (): any => {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(AUTORUN_STATE_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch {
-    return null;
-  }
-};
+const getAutorunState = (): any => readDbNamespace('autorun');
 
 const setAutorunState = (patch: Record<string, any>): void => {
-  if (typeof window === 'undefined') return;
-  try {
-    const current = getAutorunState() || {};
-    const next = { ...current, ...patch };
-    if (Object.keys(next).length === 0) {
-      window.localStorage.removeItem(AUTORUN_STATE_STORAGE_KEY);
-      return;
-    }
-    window.localStorage.setItem(AUTORUN_STATE_STORAGE_KEY, JSON.stringify(next));
-  } catch {}
+  patchDbNamespace('autorun', patch);
 };
 
 export const getDismissedAt = (): number => {

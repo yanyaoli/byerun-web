@@ -1,3 +1,5 @@
+import { patchSettings, readSettings } from '@/utils/storage';
+
 export const OFFICIAL_GITHUB_URL = 'https://github.com/';
 
 export const DEFAULT_GITHUB_PROXIES = [
@@ -8,10 +10,6 @@ export const DEFAULT_GITHUB_PROXIES = [
   'https://gitclone.com/',
   'https://gh-proxy.com/',
 ];
-
-const STORAGE_PROXIES_KEY = 'byerun:github_proxies';
-const STORAGE_ACTIVE_KEY = 'byerun:github_active_proxy';
-const STORAGE_AUTO_PROBE_KEY = 'byerun:github_proxy_auto_probe';
 
 export interface ProxyProbeResult {
   url: string;
@@ -52,20 +50,17 @@ export function notifyProxyChange(): void {
 }
 
 /**
- * 获取代理列表（优先读取 localStorage，未配置则读取默认值）
+ * 获取代理列表（优先读取配置缓存，未配置则读取默认值）
  */
 export function getProxyList(): string[] {
   try {
-    const raw = localStorage.getItem(STORAGE_PROXIES_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const list = parsed.map(normalizeProxyUrl).filter(Boolean);
-        if (!list.some(isOfficialProxy)) {
-          list.unshift(OFFICIAL_GITHUB_URL);
-        }
-        return list;
+    const parsed = readSettings().githubProxies;
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const list = parsed.map(normalizeProxyUrl).filter(Boolean);
+      if (!list.some(isOfficialProxy)) {
+        list.unshift(OFFICIAL_GITHUB_URL);
       }
+      return list;
     }
   } catch {}
   return [...DEFAULT_GITHUB_PROXIES];
@@ -78,7 +73,7 @@ export function saveProxyList(list: string[]): void {
   try {
     const cleaned = list.map(normalizeProxyUrl).filter(Boolean);
     const unique = Array.from(new Set(cleaned));
-    localStorage.setItem(STORAGE_PROXIES_KEY, JSON.stringify(unique));
+    patchSettings({ githubProxies: unique });
     notifyProxyChange();
   } catch {}
 }
@@ -98,8 +93,8 @@ export function resetProxyList(): string[] {
  */
 export function getActiveProxy(): string {
   try {
-    const active = localStorage.getItem(STORAGE_ACTIVE_KEY);
-    if (active) return normalizeProxyUrl(active);
+    const active = readSettings().githubActiveProxy;
+    if (typeof active === 'string' && active) return normalizeProxyUrl(active);
   } catch {}
   const list = getProxyList();
   return list[0] || OFFICIAL_GITHUB_URL;
@@ -111,9 +106,9 @@ export function getActiveProxy(): string {
 export function setActiveProxy(proxyUrl: string): void {
   try {
     const clean = normalizeProxyUrl(proxyUrl);
-    const prev = localStorage.getItem(STORAGE_ACTIVE_KEY);
+    const prev = readSettings().githubActiveProxy;
     if (prev === clean) return;
-    localStorage.setItem(STORAGE_ACTIVE_KEY, clean);
+    patchSettings({ githubActiveProxy: clean });
     notifyProxyChange();
   } catch {}
 }
@@ -123,9 +118,9 @@ export function setActiveProxy(proxyUrl: string): void {
  */
 export function isAutoProbeEnabled(): boolean {
   try {
-    const raw = localStorage.getItem(STORAGE_AUTO_PROBE_KEY);
-    if (raw !== null) {
-      return raw === 'true';
+    const raw = readSettings().githubProxyAutoProbe;
+    if (typeof raw === 'boolean') {
+      return raw;
     }
   } catch {}
   return true;
@@ -136,7 +131,7 @@ export function isAutoProbeEnabled(): boolean {
  */
 export function setAutoProbeEnabled(enabled: boolean): void {
   try {
-    localStorage.setItem(STORAGE_AUTO_PROBE_KEY, enabled ? 'true' : 'false');
+    patchSettings({ githubProxyAutoProbe: Boolean(enabled) });
     notifyProxyChange();
   } catch {}
 }
